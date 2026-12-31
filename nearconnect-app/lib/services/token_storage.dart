@@ -1,8 +1,10 @@
+import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class TokenStorage {
   static const _accessKey = 'nc_access_token';
   static const _refreshKey = 'nc_refresh_token';
+  static const _deviceKey = 'nc_device_key';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
@@ -18,8 +20,25 @@ class TokenStorage {
 
   Future<String?> getRefreshToken() => _storage.read(key: _refreshKey);
 
+  Future<String> getOrCreateDeviceKey() async {
+    final existing = await _storage.read(key: _deviceKey);
+    if (existing != null && existing.length >= 16) {
+      return existing;
+    }
+    final rng = Random.secure();
+    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+    final generated = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    await _storage.write(key: _deviceKey, value: generated);
+    return generated;
+  }
+
   Future<void> clear() async {
     await _storage.delete(key: _accessKey);
     await _storage.delete(key: _refreshKey);
+  }
+
+  Future<void> clearAll() async {
+    await clear();
+    await _storage.delete(key: _deviceKey);
   }
 }

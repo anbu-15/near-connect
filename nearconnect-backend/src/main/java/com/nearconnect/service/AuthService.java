@@ -45,6 +45,14 @@ public class AuthService {
         return issueTokens(user);
     }
 
+    @Transactional
+    public AuthDtos.AuthResponse authenticateAsGuest(String deviceKey) {
+        String subject = "guest:" + deviceKey.trim();
+        UserEntity user = userRepository.findByGoogleSub(subject)
+                .orElseGet(() -> createNewUser(subject));
+        return issueTokens(user);
+    }
+
     @Transactional(readOnly = true)
     public AuthDtos.AuthResponse refresh(String refreshToken) {
         UUID userId;

@@ -1,5 +1,3 @@
-import 'package:google_sign_in/google_sign_in.dart';
-import '../config/app_config.dart';
 import '../models/user_profile.dart';
 import 'api_client.dart';
 import 'token_storage.dart';
@@ -7,19 +5,12 @@ import 'token_storage.dart';
 class AuthService {
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
-  final GoogleSignIn _googleSignIn;
 
   AuthService({
     required ApiClient apiClient,
     required TokenStorage tokenStorage,
   })  : _apiClient = apiClient,
-        _tokenStorage = tokenStorage,
-        _googleSignIn = GoogleSignIn(
-          scopes: const ['email'],
-          serverClientId: AppConfig.googleServerClientId.isEmpty
-              ? null
-              : AppConfig.googleServerClientId,
-        );
+        _tokenStorage = tokenStorage;
 
   Future<UserProfile?> restoreSession() async {
     final token = await _tokenStorage.getAccessToken();
@@ -34,29 +25,11 @@ class AuthService {
     }
   }
 
-  Future<UserProfile> signInWithGoogle() async {
-    final account = await _googleSignIn.signIn();
-    if (account == null) {
-      throw const ApiException(
-        statusCode: 400,
-        code: 'SIGN_IN_CANCELED',
-        message: 'Google Sign-In was canceled.',
-      );
-    }
-    final auth = await account.authentication;
-    final idToken = auth.idToken;
-    if (idToken == null || idToken.isEmpty) {
-      throw const ApiException(
-        statusCode: 400,
-        code: 'MISSING_ID_TOKEN',
-        message:
-            'Missing Google ID token. Configure GOOGLE_SERVER_CLIENT_ID in Firebase/Google Cloud.',
-      );
-    }
-
+  Future<UserProfile> continueToApp() async {
+    final deviceKey = await _tokenStorage.getOrCreateDeviceKey();
     final json = await _apiClient.postJson(
-      '/api/auth/google',
-      body: {'idToken': idToken},
+      '/api/auth/guest',
+      body: {'deviceKey': deviceKey},
       authenticated: false,
     );
 
@@ -99,14 +72,11 @@ class AuthService {
   }
 
   Future<void> signOut() async {
-    try {
-      await _googleSignIn.signOut();
-    } catch (_) {}
     await _tokenStorage.clear();
   }
 
   Future<void> deleteAccount() async {
     await _apiClient.deleteNoContent('/api/users/me');
-    await signOut();
+    await _tokenStorage.clearAll();
   }
 }

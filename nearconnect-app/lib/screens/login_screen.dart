@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../models/user_profile.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
-import '../models/user_profile.dart';
 
 class LoginScreen extends StatefulWidget {
   final AuthService authService;
@@ -21,18 +21,18 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   String? _error;
 
-  Future<void> _handleGoogleSignIn() async {
+  Future<void> _handleGetStarted() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final profile = await widget.authService.signInWithGoogle();
+      final profile = await widget.authService.continueToApp();
       if (mounted) widget.onSignedIn(profile);
     } on ApiException catch (e) {
       setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = 'Sign-in failed: $e');
+      setState(() => _error = 'Could not connect to server: $e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -93,15 +93,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 12),
               ],
               FilledButton.icon(
-                onPressed: _loading ? null : _handleGoogleSignIn,
+                onPressed: _loading ? null : _handleGetStarted,
                 icon: _loading
                     ? const SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.login),
-                label: Text(_loading ? 'Signing in...' : 'Continue with Google'),
+                    : const Icon(Icons.arrow_forward_rounded),
+                label: Text(_loading ? 'Connecting...' : 'Get Started'),
               ),
             ],
           ),

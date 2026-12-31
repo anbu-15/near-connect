@@ -23,6 +23,11 @@ public class AuthController {
         return authService.authenticateWithGoogle(request.idToken());
     }
 
+    @PostMapping("/guest")
+    public AuthDtos.AuthResponse guestSignIn(@Valid @RequestBody AuthDtos.GuestAuthRequest request) {
+        return authService.authenticateAsGuest(request.deviceKey());
+    }
+
     @PostMapping("/refresh")
     public AuthDtos.AuthResponse refresh(@Valid @RequestBody AuthDtos.RefreshTokenRequest request) {
         return authService.refresh(request.refreshToken());
