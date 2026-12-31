@@ -1,0 +1,41 @@
+databases:
+  - name: nearconnect-db
+    plan: free
+    databaseName: nearconnect
+    user: nearconnect
+
+services:
+  - type: web
+    name: nearconnect-backend
+    runtime: docker
+    plan: free
+    rootDir: nearconnect-backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: PGHOST
+        fromDatabase:
+          name: nearconnect-db
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: nearconnect-db
+          property: port
+      - key: PGDATABASE
+        fromDatabase:
+          name: nearconnect-db
+          property: database
+      - key: DATABASE_USERNAME
+        fromDatabase:
+          name: nearconnect-db
+          property: user
+      - key: DATABASE_PASSWORD
+        fromDatabase:
+          name: nearconnect-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
+      - key: FIREBASE_CREDENTIALS_PATH
+        sync: false

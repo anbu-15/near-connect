@@ -1,0 +1,24 @@
+# Build outputs & caches
+nearconnect-backend/target/
+nearconnect-app/build/
+nearconnect-app/.dart_tool/
+nearconnect-app/.flutter-plugins-dependencies
+nearconnect-app/.idea/
+nearconnect-app/*.iml
+**/.gradle/
+**/build/
+nearconnect-app/android/local.properties
+*.apk
+*.aab
+
+# Secrets & Firebase config
+.env
+*.jks
+*.keystore
+firebase-service-account*.json
+nearconnect-app/android/app/google-services.json
+nearconnect-app/ios/Runner/GoogleService-Info.plist
+
+# OS files
+.DS_Store
+Thumbs.db

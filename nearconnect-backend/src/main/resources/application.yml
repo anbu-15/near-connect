@@ -1,0 +1,35 @@
+server:
+  address: 0.0.0.0
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: nearconnect-backend
+  datasource:
+    url: jdbc:postgresql://${PGHOST:localhost}:${PGPORT:55432}/${PGDATABASE:nearconnect}
+    username: ${DATABASE_USERNAME:postgres}
+    password: ${DATABASE_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+
+nearconnect:
+  jwt:
+    # Override JWT_SECRET in production with a random 64+ byte base64/UTF-8 string
+    secret: ${JWT_SECRET:dev-only-nearconnect-jwt-secret-change-in-production-64-bytes-minimum!}
+    access-token-minutes: 60
+    refresh-token-days: 30
+  google:
+    # Comma-separated OAuth Client IDs (Web + Android + iOS)
+    client-ids: ${GOOGLE_CLIENT_IDS:}
+  firebase:
+    # Path to Firebase service account JSON (leave blank to run locally without push)
+    credentials-path: ${FIREBASE_CREDENTIALS_PATH:}
+  discovery:
+    token-ttl-minutes: 15
+    token-grace-minutes: 2
+  safety:
+    max-requests-per-hour: 10

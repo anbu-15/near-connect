@@ -1,0 +1,54 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Backend URL (e.g. https://nearconnect-backend.onrender.com)"
+        required: true
+        default: "https://nearconnect-backend.onrender.com"
+      google_server_client_id:
+        description: "Google OAuth Web Client ID"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths:
+      - "nearconnect-app/**"
+      - ".github/workflows/build-apk.yml"
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        working-directory: nearconnect-app
+        run: flutter pub get
+
+      - name: Run Flutter unit tests
+        working-directory: nearconnect-app
+        run: flutter test
+
+      - name: Build Android APK
+        working-directory: nearconnect-app
+        run: |
+          flutter build apk --release \
+            --dart-define=API_BASE_URL=${{ inputs.api_base_url || 'https://nearconnect-backend.onrender.com' }} \
+            --dart-define=GOOGLE_SERVER_CLIENT_ID=${{ inputs.google_server_client_id || '' }}
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nearconnect-app-release
+          path: nearconnect-app/build/app/outputs/flutter-apk/app-release.apk

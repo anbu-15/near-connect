@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nearconnect-postgres
+    environment:
+      POSTGRES_DB: nearconnect
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "55432:5432"
+    volumes:
+      - nearconnect_pgdata:/var/lib/postgresql/data
+
+volumes:
+  nearconnect_pgdata:
