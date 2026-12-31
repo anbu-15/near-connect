@@ -5,16 +5,20 @@ import com.nearconnect.domain.BleEphemeralTokenEntity;
 import com.nearconnect.domain.ConnectionRequestEntity;
 import com.nearconnect.domain.ConnectionStatus;
 import com.nearconnect.domain.UserEntity;
+import com.nearconnect.domain.WebInviteEntity;
 import com.nearconnect.dto.ConnectionDtos;
 import com.nearconnect.dto.DiscoveryDtos;
+import com.nearconnect.dto.InviteDtos;
 import com.nearconnect.exception.ApiException;
 import com.nearconnect.repository.BleEphemeralTokenRepository;
 import com.nearconnect.repository.ConnectionRequestRepository;
 import com.nearconnect.repository.UserBlockRepository;
 import com.nearconnect.repository.UserRepository;
+import com.nearconnect.repository.WebInviteRepository;
 import com.nearconnect.security.JwtService;
 import com.nearconnect.service.ConnectionService;
 import com.nearconnect.service.DiscoveryService;
+import com.nearconnect.service.InviteService;
 import com.nearconnect.service.PushNotificationService;
 import com.nearconnect.service.UserService;
 import org.junit.jupiter.api.Test;
@@ -52,6 +56,8 @@ class NearConnectServiceTests {
     private UserBlockRepository blockRepository;
     @Mock
     private ConnectionRequestRepository requestRepository;
+    @Mock
+    private WebInviteRepository inviteRepository;
     @Mock
     private PushNotificationService pushService;
 
@@ -170,5 +176,47 @@ class NearConnectServiceTests {
         assertEquals(1, matches.matches().size());
         assertEquals("maya_ig", matches.matches().get(0).instagramUsername());
         assertTrue(matches.matches().get(0).userId().equals(receiverId));
+    }
+
+    @Test
+    void webInviteCreatesTokenAndRevealsInviterInstagramOnAccept() {
+        InviteService inviteService = new InviteService(
+                userService, userRepository, inviteRepository, requestRepository, pushService, testProperties()
+        );
+        UUID inviterId = UUID.randomUUID();
+        UserEntity inviter = makeUser(inviterId, "Alex", "alex_ig", false);
+
+        when(userService.getRequiredUser(inviterId)).thenReturn(inviter);
+        when(inviteRepository.countByInviterIdAndCreatedAtAfter(any(), any())).thenReturn(0L);
+        when(inviteRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        InviteDtos.CreateInviteResponse created = inviteService.createInvite(inviterId);
+        assertTrue(created.sharePath().startsWith("/c/"));
+
+        WebInviteEntity stored = new WebInviteEntity();
+        stored.setInviter(inviter);
+        stored.setInviteToken(created.inviteToken());
+        stored.setStatus(ConnectionStatus.PENDING);
+        stored.setExpiresAt(Instant.now().plus(15, ChronoUnit.MINUTES));
+
+        when(inviteRepository.findByInviteTokenWithInviter(created.inviteToken())).thenReturn(Optional.of(stored));
+        when(userRepository.save(any())).thenAnswer(inv -> {
+            UserEntity u = inv.getArgument(0);
+            ReflectionTestUtils.setField(u, "id", UUID.randomUUID());
+            return u;
+        });
+        when(requestRepository.save(any())).thenAnswer(inv -> {
+            ConnectionRequestEntity r = inv.getArgument(0);
+            ReflectionTestUtils.setField(r, "id", UUID.randomUUID());
+            return r;
+        });
+
+        InviteDtos.AcceptInviteResponse accepted = inviteService.acceptInvite(
+                created.inviteToken(),
+                new InviteDtos.AcceptInviteRequest(true, "Jordan", "jordan_ig")
+        );
+        assertEquals("Alex", accepted.inviterDisplayName());
+        assertEquals("alex_ig", accepted.inviterInstagramUsername());
+        assertEquals(ConnectionStatus.ACCEPTED, stored.getStatus());
     }
 }

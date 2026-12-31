@@ -263,6 +263,16 @@ class DiscoveryController extends ChangeNotifier {
     _pendingResolveTokens.clear();
   }
 
+  Future<({String inviteUrl, DateTime expiresAt})> createWebInvite() async {
+    final json = await _apiClient.postJson('/api/invites');
+    final sharePath = json['sharePath'] as String;
+    final expiresAt = DateTime.parse(json['expiresAt'] as String);
+    return (
+      inviteUrl: '${AppConfig.apiBaseUrl}$sharePath',
+      expiresAt: expiresAt,
+    );
+  }
+
   Future<String?> sendConnectRequest(String targetUserId) async {
     try {
       await _apiClient.postJson(
