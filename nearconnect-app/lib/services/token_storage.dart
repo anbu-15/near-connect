@@ -5,6 +5,7 @@ class TokenStorage {
   static const _accessKey = 'nc_access_token';
   static const _refreshKey = 'nc_refresh_token';
   static const _deviceKey = 'nc_device_key';
+  static const _serverUrlKey = 'nc_server_url';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
@@ -19,6 +20,11 @@ class TokenStorage {
   Future<String?> getAccessToken() => _storage.read(key: _accessKey);
 
   Future<String?> getRefreshToken() => _storage.read(key: _refreshKey);
+
+  Future<void> saveServerUrl(String url) =>
+      _storage.write(key: _serverUrlKey, value: url.trim());
+
+  Future<String?> getServerUrl() => _storage.read(key: _serverUrlKey);
 
   Future<String> getOrCreateDeviceKey() async {
     final existing = await _storage.read(key: _deviceKey);

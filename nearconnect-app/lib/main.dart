@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'config/app_config.dart';
 import 'models/user_profile.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
@@ -62,6 +63,10 @@ class _NearConnectAppState extends State<NearConnectApp> {
 
   Future<void> _bootstrap() async {
     try {
+      final savedUrl = await _tokenStorage.getServerUrl();
+      if (savedUrl != null && savedUrl.isNotEmpty) {
+        AppConfig.apiBaseUrl = savedUrl;
+      }
       await _pushService.initialize();
       final session = await _authService.restoreSession();
       if (session != null) {

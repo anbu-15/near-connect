@@ -1,3 +1,4 @@
+import '../config/app_config.dart';
 import '../models/user_profile.dart';
 import 'api_client.dart';
 import 'token_storage.dart';
@@ -11,6 +12,13 @@ class AuthService {
     required TokenStorage tokenStorage,
   })  : _apiClient = apiClient,
         _tokenStorage = tokenStorage;
+
+  Future<void> setServerUrl(String url) async {
+    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
+    if (cleaned.isEmpty) return;
+    AppConfig.apiBaseUrl = cleaned;
+    await _tokenStorage.saveServerUrl(cleaned);
+  }
 
   Future<UserProfile?> restoreSession() async {
     final token = await _tokenStorage.getAccessToken();
