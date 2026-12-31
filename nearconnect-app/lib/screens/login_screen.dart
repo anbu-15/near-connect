@@ -43,12 +43,13 @@ class _LoginScreenState extends State<LoginScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               Icon(
                 Icons.bluetooth_searching_rounded,
                 size: 72,
@@ -104,6 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 label: Text(_loading ? 'Connecting...' : 'Get Started'),
               ),
             ],
+            ),
           ),
         ),
       ),

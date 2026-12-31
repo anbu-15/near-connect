@@ -1,9 +1,10 @@
 class AppConfig {
   /// Override at build/run time with:
-  /// flutter run --dart-define=API_BASE_URL=http://192.168.1.50:8080
+  /// flutter run --dart-define=API_BASE_URL=https://nearconnect-backend.onrender.com
+  /// Default uses 127.0.0.1:8080 (works on emulator & USB phones via `adb reverse tcp:8080 tcp:8080`).
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8080',
+    defaultValue: 'http://127.0.0.1:8080',
   );
 
   /// Optional Web OAuth Client ID so Google Sign-In returns an ID token
