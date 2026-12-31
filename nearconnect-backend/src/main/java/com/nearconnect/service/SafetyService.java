@@ -24,17 +24,20 @@ public class SafetyService {
     private final UserBlockRepository blockRepository;
     private final UserReportRepository reportRepository;
     private final ConnectionRequestRepository connectionRequestRepository;
+    private final RealtimeEventService realtimeService;
 
     public SafetyService(
             UserService userService,
             UserBlockRepository blockRepository,
             UserReportRepository reportRepository,
-            ConnectionRequestRepository connectionRequestRepository
+            ConnectionRequestRepository connectionRequestRepository,
+            RealtimeEventService realtimeService
     ) {
         this.userService = userService;
         this.blockRepository = blockRepository;
         this.reportRepository = reportRepository;
         this.connectionRequestRepository = connectionRequestRepository;
+        this.realtimeService = realtimeService;
     }
 
     @Transactional
@@ -54,6 +57,7 @@ public class SafetyService {
             blockRepository.save(block);
         }
         connectionRequestRepository.cancelAllBetween(blockerId, targetUserId, Instant.now());
+        realtimeService.sendEvent(targetUserId, "SAFETY_UPDATED", java.util.Map.of("reason", "blocked"));
     }
 
     @Transactional

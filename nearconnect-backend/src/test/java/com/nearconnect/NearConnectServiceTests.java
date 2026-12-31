@@ -9,6 +9,7 @@ import com.nearconnect.domain.WebInviteEntity;
 import com.nearconnect.dto.ConnectionDtos;
 import com.nearconnect.dto.DiscoveryDtos;
 import com.nearconnect.dto.InviteDtos;
+import com.nearconnect.dto.RadarDtos;
 import com.nearconnect.exception.ApiException;
 import com.nearconnect.repository.BleEphemeralTokenRepository;
 import com.nearconnect.repository.ConnectionRequestRepository;
@@ -18,8 +19,10 @@ import com.nearconnect.repository.WebInviteRepository;
 import com.nearconnect.security.JwtService;
 import com.nearconnect.service.ConnectionService;
 import com.nearconnect.service.DiscoveryService;
+import com.nearconnect.service.EphemeralRadarService;
 import com.nearconnect.service.InviteService;
 import com.nearconnect.service.PushNotificationService;
+import com.nearconnect.service.RealtimeEventService;
 import com.nearconnect.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,6 +63,8 @@ class NearConnectServiceTests {
     private WebInviteRepository inviteRepository;
     @Mock
     private PushNotificationService pushService;
+    @Mock
+    private RealtimeEventService realtimeService;
 
     private AppProperties testProperties() {
         return new AppProperties(
@@ -138,7 +143,7 @@ class NearConnectServiceTests {
     @Test
     void connectionServiceEnforcesHourlyRateLimitAndRevealsIgOnlyAfterAccept() {
         ConnectionService connectionService = new ConnectionService(
-                userService, requestRepository, blockRepository, pushService, testProperties()
+                userService, requestRepository, blockRepository, pushService, realtimeService, testProperties()
         );
         UUID senderId = UUID.randomUUID();
         UUID receiverId = UUID.randomUUID();
@@ -218,5 +223,35 @@ class NearConnectServiceTests {
         assertEquals("Alex", accepted.inviterDisplayName());
         assertEquals("alex_ig", accepted.inviterInstagramUsername());
         assertEquals(ConnectionStatus.ACCEPTED, stored.getStatus());
+    }
+
+    @Test
+    void ephemeralRadarMatchesRoomAndNearbyGridWithoutExposingBlockedUsers() {
+        EphemeralRadarService radarService = new EphemeralRadarService(
+                userService, userRepository, blockRepository, requestRepository, realtimeService
+        );
+        UUID userAId = UUID.randomUUID();
+        UUID userBId = UUID.randomUUID();
+        UUID blockedId = UUID.randomUUID();
+        UserEntity userA = makeUser(userAId, "Alex", "alex_ig", false);
+        UserEntity userB = makeUser(userBId, "Maya", "maya_ig", false);
+        UserEntity blocked = makeUser(blockedId, "Blocked", "blocked_ig", false);
+
+        when(userService.getRequiredUser(userAId)).thenReturn(userA);
+        when(userService.getRequiredUser(userBId)).thenReturn(userB);
+        when(userService.getRequiredUser(blockedId)).thenReturn(blocked);
+        when(blockRepository.findAllBlockedPeerIds(any())).thenReturn(Set.of(blockedId));
+        when(requestRepository.findPeerIdsWithPendingOrAccepted(any())).thenReturn(List.of());
+
+        radarService.heartbeat(userAId, new RadarDtos.RadarHeartbeatRequest(true, null, null, "CAFE1"));
+        radarService.heartbeat(blockedId, new RadarDtos.RadarHeartbeatRequest(true, null, null, "CAFE1"));
+        RadarDtos.RadarNearbyResponse bView = radarService.heartbeat(
+                userBId, new RadarDtos.RadarHeartbeatRequest(true, null, null, "CAFE1")
+        );
+
+        assertTrue(bView.discoverable());
+        assertEquals(1, bView.users().size());
+        assertEquals("Alex", bView.users().get(0).displayName());
+        assertEquals("Near", bView.users().get(0).proximity());
     }
 }

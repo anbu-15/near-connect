@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>NearConnect · Live Nearby Radar</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --text: #161925;
+      --muted: #5a6275;
+      --primary: #3f51b5;
+      --primary-soft: #e8ebf8;
+      --green: #1b8a4b;
+      --orange: #c96b00;
+      --red: #c62828;
+      --border: #e1e5f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 76px;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #9aa3b2; display: inline-block; }
+    .dot.live { background: var(--green); box-shadow: 0 0 0 4px rgba(27,138,75,0.18); }
+    .container { max-width: 540px; margin: 16px auto; padding: 0 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(20, 26, 56, 0.04);
+    }
+    h2 { margin: 0 0 8px; font-size: 20px; }
+    h3 { margin: 0 0 10px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 6px; }
+    input[type="text"], select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #cdd3e2;
+      font-size: 15px;
+      background: #fff;
+    }
+    .check-row { display: flex; gap: 10px; align-items: center; margin: 14px 0; font-size: 14px; }
+    .btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn-full { width: 100%; padding: 13px 16px; font-size: 15px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); }
+    .btn-danger { background: #fdecec; color: var(--red); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .peer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0;
+      border-top: 1px solid var(--border);
+    }
+    .peer:first-child { border-top: 0; padding-top: 0; }
+    .peer:last-child { padding-bottom: 0; }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 4px;
+    }
+    .near { background: #e6f6ec; color: var(--green); }
+    .far { background: #fff3e0; color: var(--orange); }
+    .pill { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: #eef1f8; color: var(--muted); font-weight: 600; }
+    .switch {
+      position: relative;
+      width: 52px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #cbd2e1; border-radius: 999px; transition: 0.2s;
+    }
+    .slider:before {
+      content: ""; position: absolute; height: 22px; width: 22px; left: 4px; bottom: 4px;
+      background: #fff; border-radius: 50%; transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: var(--primary); }
+    .switch input:checked + .slider:before { transform: translateX(22px); }
+    .tabs {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 0; z-index: 20;
+    }
+    .tab-btn {
+      background: none; border: 0; color: var(--muted);
+      font-size: 12px; font-weight: 600; padding: 6px 14px; cursor: pointer;
+    }
+    .tab-btn.active { color: var(--primary); }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      background: #1d2233; color: #fff; padding: 10px 16px; border-radius: 10px;
+      font-size: 13px; z-index: 50; max-width: 90%; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    .err { color: var(--red); font-size: 13px; margin-top: 8px; }
+    .mode-pills { display: flex; gap: 8px; margin-top: 12px; }
+    .mode-pills button { flex: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="liveDot" class="dot"></span>
+      <span>NearConnect</span>
+    </div>
+    <span id="headerStatus" class="pill">Offline</span>
+  </header>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="container">
+    <!-- Onboarding / Welcome -->
+    <section id="onboardingView" class="card hidden">
+      <h2>NearConnect Live Radar</h2>
+      <p>Meet people in the same room or venue without installing an app. Instagram handles stay hidden until mutual accept. No GPS history is ever stored.</p>
+      <label for="obName">Your Display Name</label>
+      <input id="obName" type="text" maxlength="40" placeholder="Alex" />
+      <label for="obIg">Your Instagram Username</label>
+      <input id="obIg" type="text" maxlength="30" placeholder="username (without @)" />
+      <label class="check-row">
+        <input id="obAdult" type="checkbox" />
+        <span>I confirm I am 18 years or older</span>
+      </label>
+      <div id="obErr" class="err hidden"></div>
+      <button id="obBtn" class="btn btn-primary btn-full" onclick="submitOnboarding()">Enter Live Radar</button>
+    </section>
+
+    <!-- Radar Tab -->
+    <section id="radarView" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div>
+            <strong>Discoverable</strong>
+            <p id="discoverableSub" style="margin:4px 0 0;">Off by default · Turn on to appear on the live radar</p>
+          </div>
+          <label class="switch">
+            <input id="discToggle" type="checkbox" onchange="toggleDiscoverable(this.checked)" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="mode-pills">
+          <button id="modeRoomBtn" class="btn btn-soft" onclick="setMode('ROOM')">Venue / Room</button>
+          <button id="modeGpsBtn" class="btn btn-soft" onclick="setMode('GPS')">Nearby GPS (~150m)</button>
+        </div>
+
+        <div id="roomBox" style="margin-top:10px;">
+          <label for="roomCode">Room / Venue Code (share with people in the same space)</label>
+          <input id="roomCode" type="text" maxlength="24" value="MAIN-HALL" placeholder="e.g. CAFE1, MAIN-HALL" />
+        </div>
+        <p id="gpsNote" class="hidden" style="margin:10px 0 0; font-size:12px;">
+          Uses browser location only in RAM to match your ~150m grid cell. Never saved to disk.
+        </p>
+        <div id="radarErr" class="err hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <h3 style="margin:0;">People Nearby</h3>
+          <button class="btn btn-soft" onclick="refreshRadar()">Refresh</button>
+        </div>
+        <div id="nearbyList"><p>Turn on Discoverable to see people nearby in real time.</p></div>
+      </div>
+    </section>
+
+    <!-- Connections Tab -->
+    <section id="connectionsView" class="hidden">
+      <div class="card">
+        <h3>Incoming Requests</h3>
+        <div id="incomingList"><p>No pending connection requests.</p></div>
+      </div>
+      <div class="card">
+        <h3>Connected (Mutual Consent)</h3>
+        <div id="matchesList"><p>Accepted connections and Instagram links appear here.</p></div>
+      </div>
+    </section>
+
+    <!-- Safety & Profile Tab -->
+    <section id="safetyView" class="hidden">
+      <div class="card">
+        <h3>Your Profile</h3>
+        <label for="editName">Display Name</label>
+        <input id="editName" type="text" maxlength="40" />
+        <label for="editIg">Instagram Username</label>
+        <input id="editIg" type="text" maxlength="30" />
+        <div style="margin-top:12px;">
+          <button class="btn btn-primary btn-full" onclick="saveProfile()">Save Changes</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Blocked Users</h3>
+        <div id="blockedList"><p>No blocked users.</p></div>
+      </div>
+      <div class="card">
+        <h3>Account</h3>
+        <button class="btn btn-danger btn-full" onclick="deleteAccount()">Delete Account Forever</button>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabBar" class="tabs hidden">
+    <button id="tabRadar" class="tab-btn active" onclick="switchTab('radar')">Radar</button>
+    <button id="tabConn" class="tab-btn" onclick="switchTab('connections')">Connections</button>
+    <button id="tabSafety" class="tab-btn" onclick="switchTab('safety')">Safety</button>
+  </nav>
+
+  <script>
+    const LS_ACCESS = "nc_access";
+    const LS_REFRESH = "nc_refresh";
+    const LS_DEVICE = "nc_device";
+
+    let state = {
+      profile: null,
+      discoverable: false,
+      mode: "ROOM",
+      activeTab: "radar",
+      sse: null,
+      heartbeatTimer: null
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    function getOrCreateDeviceKey() {
+      let key = localStorage.getItem(LS_DEVICE);
+      if (!key || key.length < 16) {
+        const arr = new Uint8Array(16);
+        crypto.getRandomValues(arr);
+        key = Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem(LS_DEVICE, key);
+      }
+      return key;
+    }
+
+    async function api(path, opts = {}, retry = true) {
+      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+      const token = localStorage.getItem(LS_ACCESS);
+      if (token) headers["Authorization"] = "Bearer " + token;
+      const res = await fetch(path, { ...opts, headers });
+      if (res.status === 401 && retry && localStorage.getItem(LS_REFRESH)) {
+        const r = await fetch("/api/auth/refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: localStorage.getItem(LS_REFRESH) })
+        });
+        if (r.ok) {
+          const data = await r.json();
+          localStorage.setItem(LS_ACCESS, data.accessToken);
+          localStorage.setItem(LS_REFRESH, data.refreshToken);
+          return api(path, opts, false);
+        }
+      }
+      if (res.status === 204) return null;
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.message || ("HTTP " + res.status));
+      return body;
+    }
+
+    async function bootstrap() {
+      setMode("ROOM");
+      const token = localStorage.getItem(LS_ACCESS);
+      if (token) {
+        try {
+          state.profile = await api("/api/users/me");
+        } catch {
+          localStorage.removeItem(LS_ACCESS);
+          localStorage.removeItem(LS_REFRESH);
+        }
+      }
+      renderShell();
+    }
+
+    function renderShell() {
+      const ob = document.getElementById("onboardingView");
+      const tabs = document.getElementById("tabBar");
+      if (!state.profile || !state.profile.onboardingComplete) {
+        ob.classList.remove("hidden");
+        tabs.classList.add("hidden");
+        document.getElementById("radarView").classList.add("hidden");
+        document.getElementById("connectionsView").classList.add("hidden");
+        document.getElementById("safetyView").classList.add("hidden");
+        return;
+      }
+      ob.classList.add("hidden");
+      tabs.classList.remove("hidden");
+      document.getElementById("editName").value = state.profile.displayName || "";
+      document.getElementById("editIg").value = state.profile.instagramUsername || "";
+      connectSse();
+      switchTab(state.activeTab);
+      refreshConnections();
+    }
+
+    async function submitOnboarding() {
+      const errEl = document.getElementById("obErr");
+      errEl.classList.add("hidden");
+      const displayName = document.getElementById("obName").value.trim();
+      const ig = document.getElementById("obIg").value.trim().replace(/^@/, "");
+      const adultConfirmed = document.getElementById("obAdult").checked;
+      if (!adultConfirmed) return showErr(errEl, "Please confirm you are 18 or older.");
+      if (displayName.length < 2) return showErr(errEl, "Enter at least 2 characters for display name.");
+      if (!/^[a-zA-Z0-9._]{1,30}$/.test(ig)) return showErr(errEl, "Enter a valid Instagram username.");
+
+      const btn = document.getElementById("obBtn");
+      btn.disabled = true;
+      try {
+        if (!localStorage.getItem(LS_ACCESS)) {
+          const auth = await api("/api/auth/guest", {
+            method: "POST",
+            body: JSON.stringify({ deviceKey: getOrCreateDeviceKey() })
+          });
+          localStorage.setItem(LS_ACCESS, auth.accessToken);
+          localStorage.setItem(LS_REFRESH, auth.refreshToken);
+        }
+        state.profile = await api("/api/users/me/onboarding", {
+          method: "PUT",
+          body: JSON.stringify({ adultConfirmed, displayName, instagramUsername: ig })
+        });
+        renderShell();
+      } catch (e) {
+        showErr(errEl, e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function showErr(el, msg) {
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.getElementById("roomBox").classList.toggle("hidden", mode !== "ROOM");
+      document.getElementById("gpsNote").classList.toggle("hidden", mode !== "GPS");
+      document.getElementById("modeRoomBtn").className = mode === "ROOM" ? "btn btn-primary" : "btn btn-soft";
+      document.getElementById("modeGpsBtn").className = mode === "GPS" ? "btn btn-primary" : "btn btn-soft";
+      if (state.discoverable) sendHeartbeat(true);
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.getElementById("radarView").classList.toggle("hidden", tab !== "radar");
+      document.getElementById("connectionsView").classList.toggle("hidden", tab !== "connections");
+      document.getElementById("safetyView").classList.toggle("hidden", tab !== "safety");
+      document.getElementById("tabRadar").classList.toggle("active", tab === "radar");
+      document.getElementById("tabConn").classList.toggle("active", tab === "connections");
+      document.getElementById("tabSafety").classList.toggle("active", tab === "safety");
+      if (tab === "connections") refreshConnections();
+      if (tab === "safety") refreshBlocked();
+    }
+
+    function connectSse() {
+      if (state.sse) state.sse.close();
+      const token = localStorage.getItem(LS_ACCESS);
+      if (!token) return;
+      const es = new EventSource("/api/realtime/stream?token=" + encodeURIComponent(token));
+      es.addEventListener("CONNECTED", () => {
+        document.getElementById("liveDot").classList.add("live");
+        document.getElementById("headerStatus").textContent = "Live";
+      });
+      es.addEventListener("RADAR_UPDATED", () => {
+        if (state.discoverable) refreshRadar();
+      });
+      es.addEventListener("CONNECTION_REQUEST", (ev) => {
+        const d = JSON.parse(ev.data);
+        showToast(d.senderDisplayName + " wants to connect!");
+        refreshConnections();
+      });
+      es.addEventListener("CONNECTION_RESPONDED", (ev) => {
+        const d = JSON.parse(ev.data);
+        if (d.status === "ACCEPTED") showToast(d.displayName + " accepted! View Instagram in Connections.");
+        refreshConnections();
+        if (state.discoverable) refreshRadar();
+      });
+      es.addEventListener("SAFETY_UPDATED", () => {
+        refreshConnections();
+        if (state.discoverable) refreshRadar();
+      });
+      es.onerror = () => {
+        document.getElementById("liveDot").classList.remove("live");
+        document.getElementById("headerStatus").textContent = "Reconnecting";
+      };
+      state.sse = es;
+    }
+
+    async function toggleDiscoverable(enable) {
+      const errEl = document.getElementById("radarErr");
+      errEl.classList.add("hidden");
+      state.discoverable = enable;
+      clearInterval(state.heartbeatTimer);
+      if (!enable) {
+        await sendHeartbeat(false);
+        return;
+      }
+      await sendHeartbeat(true);
+      state.heartbeatTimer = setInterval(() => {
+        if (state.discoverable) sendHeartbeat(true);
+      }, 30000);
+    }
+
+    async function sendHeartbeat(discoverable) {
+      const errEl = document.getElementById("radarErr");
+      try {
+        let payload = { discoverable };
+        if (discoverable) {
+          if (state.mode === "ROOM") {
+            const roomCode = document.getElementById("roomCode").value.trim();
+            if (!roomCode) throw new Error("Enter a Room / Venue Code.");
+            payload.roomCode = roomCode;
+          } else {
+            const pos = await getBrowserLocation();
+            payload.latitude = pos.coords.latitude;
+            payload.longitude = pos.coords.longitude;
+          }
+        }
+        const data = await api("/api/radar/heartbeat", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        state.discoverable = data.discoverable;
+        document.getElementById("discToggle").checked = data.discoverable;
+        document.getElementById("discoverableSub").textContent = data.discoverable
+          ? "Live · Visible to people in your " + (state.mode === "ROOM" ? "room" : "area")
+          : "Off by default · Turn on to appear on the live radar";
+        renderNearby(data.users || []);
+      } catch (e) {
+        state.discoverable = false;
+        document.getElementById("discToggle").checked = false;
+        clearInterval(state.heartbeatTimer);
+        showErr(errEl, e.message);
+      }
+    }
+
+    function getBrowserLocation() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error("Browser geolocation unavailable. Use Venue / Room mode."));
+        navigator.geolocation.getCurrentPosition(resolve, () =>
+          reject(new Error("Location permission denied. Switch to Venue / Room mode instead."))
+        , { enableHighAccuracy: false, timeout: 8000 });
+      });
+    }
+
+    async function refreshRadar() {
+      if (!state.discoverable) return;
+      try {
+        const data = await api("/api/radar/nearby");
+        renderNearby(data.users || []);
+      } catch {}
+    }
+
+    function renderNearby(users) {
+      const box = document.getElementById("nearbyList");
+      box.textContent = "";
+      if (!state.discoverable) {
+        const p = document.createElement("p");
+        p.textContent = "Turn on Discoverable to see people nearby in real time.";
+        box.appendChild(p);
+        return;
+      }
+      if (!users.length) {
+        const p = document.createElement("p");
+        p.textContent = "Scanning live... Share the same Room Code or open this page on a second tab/phone to test.";
+        box.appendChild(p);
+        return;
+      }
+      for (const u of users) {
+        const row = document.createElement("div");
+        row.className = "peer";
+        const left = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = u.displayName;
+        const br = document.createElement("br");
+        const badge = document.createElement("span");
+        badge.className = "badge " + (u.proximity === "Near" ? "near" : "far");
+        badge.textContent = u.proximity;
+        left.append(title, br, badge);
+
+        const right = document.createElement("div");
+        right.style.display = "flex";
+        right.style.gap = "6px";
+        if (u.connectionActiveOrPending) {
+          const pill = document.createElement("span");
+          pill.className = "pill";
+          pill.textContent = "Requested";
+          right.appendChild(pill);
+        } else {
+          const btn = document.createElement("button");
+          btn.className = "btn btn-primary";
+          btn.textContent = "Connect";
+          btn.onclick = () => sendConnect(u.userId, u.displayName);
+          right.appendChild(btn);
+        }
+        const blk = document.createElement("button");
+        blk.className = "btn btn-soft";
+        blk.textContent = "Block";
+        blk.onclick = () => blockUser(u.userId, u.displayName);
+        right.appendChild(blk);
+
+        row.append(left, right);
+        box.appendChild(row);
+      }
+    }
+
+    async function sendConnect(userId, name) {
+      try {
+        await api("/api/connections/request", {
+          method: "POST",
+          body: JSON.stringify({ targetUserId: userId })
+        });
+        showToast("Request sent to " + name);
+        refreshRadar();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function refreshConnections() {
+      if (!localStorage.getItem(LS_ACCESS)) return;
+      try {
+        const [inc, mat] = await Promise.all([
+          api("/api/connections/requests/incoming"),
+          api("/api/connections/matches")
+        ]);
+        const incoming = inc.requests || [];
+        document.getElementById("tabConn").textContent =
+          incoming.length ? "Connections (" + incoming.length + ")" : "Connections";
+
+        const incBox = document.getElementById("incomingList");
+        incBox.textContent = "";
+        if (!incoming.length) {
+          const p = document.createElement("p");
+          p.textContent = "No pending connection requests.";
+          incBox.appendChild(p);
+        } else {
+          for (const r of incoming) {
+            const row = document.createElement("div");
+            row.className = "peer";
+            const name = document.createElement("strong");
+            name.textContent = r.senderDisplayName;
+            const actions = document.createElement("div");
+            actions.style.display = "flex";
+            actions.style.gap = "6px";
+            const dec = document.createElement("button");
+            dec.className = "btn btn-danger";
+            dec.textContent = "Decline";
+            dec.onclick = () => respondReq(r.requestId, "DECLINE");
+            const acc = document.createElement("button");
+            acc.className = "btn btn-primary";
+            acc.textContent = "Accept";
+            acc.onclick = () => respondReq(r.requestId, "ACCEPT");
+            actions.append(dec, acc);
+            row.append(name, actions);
+            incBox.appendChild(row);
+          }
+        }
+
+        const matBox = document.getElementById("matchesList");
+        matBox.textContent = "";
+        const matches = mat.matches || [];
+        if (!matches.length) {
+          const p = document.createElement("p");
+          p.textContent = "Accepted connections and Instagram links appear here.";
+          matBox.appendChild(p);
+        } else {
+          for (const m of matches) {
+            const row = document.createElement("div");
+            row.className = "peer";
+            const left = document.createElement("div");
+            const name = document.createElement("strong");
+            name.textContent = m.displayName;
+            const br = document.createElement("br");
+            const handle = document.createElement("span");
+            handle.style.color = "var(--muted)";
+            handle.textContent = "@" + m.instagramUsername;
+            left.append(name, br, handle);
+
+            const link = document.createElement("a");
+            link.className = "btn btn-soft";
+            link.textContent = "Open Instagram";
+            link.href = "https://instagram.com/" + encodeURIComponent(m.instagramUsername);
+            link.target = "_blank";
+            link.rel = "noopener";
+            row.append(left, link);
+            matBox.appendChild(row);
+          }
+        }
+      } catch {}
+    }
+
+    async function respondReq(requestId, action) {
+      try {
+        await api("/api/connections/" + encodeURIComponent(requestId) + "/respond", {
+          method: "POST",
+          body: JSON.stringify({ action })
+        });
+        showToast(action === "ACCEPT" ? "Connected! Instagram unlocked." : "Declined.");
+        refreshConnections();
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function blockUser(userId, name) {
+      await api("/api/safety/block/" + encodeURIComponent(userId), { method: "POST" });
+      showToast("Blocked " + name);
+      refreshRadar();
+      refreshConnections();
+    }
+
+    async function refreshBlocked() {
+      const data = await api("/api/safety/blocks");
+      const box = document.getElementById("blockedList");
+      box.textContent = "";
+      const items = data.blockedUsers || [];
+      if (!items.length) {
+        const p = document.createElement("p");
+        p.textContent = "No blocked users.";
+        box.appendChild(p);
+        return;
+      }
+      for (const b of items) {
+        const row = document.createElement("div");
+        row.className = "peer";
+        const name = document.createElement("strong");
+        name.textContent = b.displayName;
+        const btn = document.createElement("button");
+        btn.className = "btn btn-soft";
+        btn.textContent = "Unblock";
+        btn.onclick = async () => {
+          await api("/api/safety/block/" + encodeURIComponent(b.userId), { method: "DELETE" });
+          refreshBlocked();
+        };
+        row.append(name, btn);
+        box.appendChild(row);
+      }
+    }
+
+    async function saveProfile() {
+      const displayName = document.getElementById("editName").value.trim();
+      const ig = document.getElementById("editIg").value.trim().replace(/^@/, "");
+      try {
+        state.profile = await api("/api/users/me/profile", {
+          method: "PATCH",
+          body: JSON.stringify({ displayName, instagramUsername: ig })
+        });
+        showToast("Profile updated");
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function deleteAccount() {
+      if (!confirm("Delete your account and all data permanently?")) return;
+      await api("/api/users/me", { method: "DELETE" });
+      localStorage.clear();
+      if (state.sse) state.sse.close();
+      clearInterval(state.heartbeatTimer);
+      state.profile = null;
+      state.discoverable = false;
+      renderShell();
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>

@@ -20,10 +20,13 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
+                                "/",
+                                "/index.html",
                                 "/api/health",
                                 "/api/auth/google",
                                 "/api/auth/guest",
                                 "/api/auth/refresh",
+                                "/api/realtime/stream",
                                 "/api/invites/public/**",
                                 "/c/**"
                         ).permitAll()

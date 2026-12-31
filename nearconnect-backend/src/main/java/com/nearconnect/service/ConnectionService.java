@@ -25,6 +25,7 @@ public class ConnectionService {
     private final ConnectionRequestRepository requestRepository;
     private final UserBlockRepository blockRepository;
     private final PushNotificationService pushService;
+    private final RealtimeEventService realtimeService;
     private final AppProperties properties;
 
     public ConnectionService(
@@ -32,12 +33,14 @@ public class ConnectionService {
             ConnectionRequestRepository requestRepository,
             UserBlockRepository blockRepository,
             PushNotificationService pushService,
+            RealtimeEventService realtimeService,
             AppProperties properties
     ) {
         this.userService = userService;
         this.requestRepository = requestRepository;
         this.blockRepository = blockRepository;
         this.pushService = pushService;
+        this.realtimeService = realtimeService;
         this.properties = properties;
     }
 
@@ -82,6 +85,15 @@ public class ConnectionService {
         ConnectionRequestEntity saved = requestRepository.save(entity);
 
         pushService.sendConnectionRequestNotification(saved.getId(), sender, receiver);
+        realtimeService.sendEvent(
+                receiver.getId(),
+                "CONNECTION_REQUEST",
+                java.util.Map.of(
+                        "requestId", saved.getId().toString(),
+                        "senderUserId", sender.getId().toString(),
+                        "senderDisplayName", sender.getDisplayName()
+                )
+        );
 
         return new ConnectionDtos.ConnectionRequestResponse(
                 saved.getId(),
@@ -124,6 +136,15 @@ public class ConnectionService {
                     saved.getSender()
             );
         }
+        realtimeService.sendEvent(
+                saved.getSender().getId(),
+                "CONNECTION_RESPONDED",
+                java.util.Map.of(
+                        "requestId", saved.getId().toString(),
+                        "status", saved.getStatus().name(),
+                        "displayName", saved.getReceiver().getDisplayName()
+                )
+        );
 
         return new ConnectionDtos.ConnectionRequestResponse(
                 saved.getId(),
