@@ -64,6 +64,40 @@ public class ConnectionService {
             throw new ApiException(HttpStatus.FORBIDDEN, "USER_BLOCKED", "Connection is not allowed");
         }
 
+        // Mutual swipe: if target already sent a pending request to sender, accept immediately
+        var reversePending = requestRepository.findPendingRequest(targetUserId, senderId);
+        if (reversePending.isPresent()) {
+            ConnectionRequestEntity existing = reversePending.get();
+            existing.setStatus(ConnectionStatus.ACCEPTED);
+            existing.setRespondedAt(Instant.now());
+            ConnectionRequestEntity accepted = requestRepository.save(existing);
+
+            pushService.sendConnectionAcceptedNotification(accepted.getId(), sender, receiver);
+            realtimeService.sendEvent(
+                    receiver.getId(),
+                    "CONNECTION_RESPONDED",
+                    java.util.Map.of(
+                            "requestId", accepted.getId().toString(),
+                            "status", ConnectionStatus.ACCEPTED.name(),
+                            "displayName", sender.getDisplayName()
+                    )
+            );
+            realtimeService.sendEvent(
+                    sender.getId(),
+                    "CONNECTION_RESPONDED",
+                    java.util.Map.of(
+                            "requestId", accepted.getId().toString(),
+                            "status", ConnectionStatus.ACCEPTED.name(),
+                            "displayName", receiver.getDisplayName()
+                    )
+            );
+            return new ConnectionDtos.ConnectionRequestResponse(
+                    accepted.getId(),
+                    accepted.getStatus().name(),
+                    accepted.getCreatedAt()
+            );
+        }
+
         if (requestRepository.existsActiveConnectionOrPending(senderId, targetUserId)) {
             throw new ApiException(HttpStatus.CONFLICT, "CONNECTION_EXISTS", "Already connected or request pending");
         }

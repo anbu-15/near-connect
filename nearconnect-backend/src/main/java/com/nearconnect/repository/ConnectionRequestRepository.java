@@ -8,11 +8,25 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ConnectionRequestRepository extends JpaRepository<ConnectionRequestEntity, UUID> {
 
     long countBySenderIdAndCreatedAtAfter(UUID senderId, Instant since);
+
+    @Query("""
+            SELECT r FROM ConnectionRequestEntity r
+            JOIN FETCH r.sender
+            JOIN FETCH r.receiver
+            WHERE r.sender.id = :senderId
+              AND r.receiver.id = :receiverId
+              AND r.status = 'PENDING'
+            """)
+    Optional<ConnectionRequestEntity> findPendingRequest(
+            @Param("senderId") UUID senderId,
+            @Param("receiverId") UUID receiverId
+    );
 
     @Query("""
             SELECT COUNT(r) > 0 FROM ConnectionRequestEntity r

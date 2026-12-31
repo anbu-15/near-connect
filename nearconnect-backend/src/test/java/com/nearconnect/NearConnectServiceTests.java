@@ -243,15 +243,44 @@ class NearConnectServiceTests {
         when(blockRepository.findAllBlockedPeerIds(any())).thenReturn(Set.of(blockedId));
         when(requestRepository.findPeerIdsWithPendingOrAccepted(any())).thenReturn(List.of());
 
-        radarService.heartbeat(userAId, new RadarDtos.RadarHeartbeatRequest(true, null, null, "CAFE1"));
-        radarService.heartbeat(blockedId, new RadarDtos.RadarHeartbeatRequest(true, null, null, "CAFE1"));
+        radarService.heartbeat(userAId, new RadarDtos.RadarHeartbeatRequest(true, null, null, "CAFE1", 1000, "Coffee"));
+        radarService.heartbeat(blockedId, new RadarDtos.RadarHeartbeatRequest(true, null, null, "CAFE1", 1000, ""));
         RadarDtos.RadarNearbyResponse bView = radarService.heartbeat(
-                userBId, new RadarDtos.RadarHeartbeatRequest(true, null, null, "CAFE1")
+                userBId, new RadarDtos.RadarHeartbeatRequest(true, null, null, "CAFE1", 1000, "")
         );
 
         assertTrue(bView.discoverable());
         assertEquals(1, bView.users().size());
         assertEquals("Alex", bView.users().get(0).displayName());
         assertEquals("Near", bView.users().get(0).proximity());
+        assertEquals("Coffee", bView.users().get(0).vibe());
+    }
+
+    @Test
+    void mutualSwipeAutoAcceptsPendingReverseRequest() {
+        ConnectionService connectionService = new ConnectionService(
+                userService, requestRepository, blockRepository, pushService, realtimeService, testProperties()
+        );
+        UUID userAId = UUID.randomUUID();
+        UUID userBId = UUID.randomUUID();
+        UserEntity userA = makeUser(userAId, "Sam", "sam_ig", true);
+        UserEntity userB = makeUser(userBId, "Maya", "maya_ig", true);
+
+        ConnectionRequestEntity existingBtoA = new ConnectionRequestEntity();
+        UUID existingId = UUID.randomUUID();
+        ReflectionTestUtils.setField(existingBtoA, "id", existingId);
+        existingBtoA.setSender(userB);
+        existingBtoA.setReceiver(userA);
+        existingBtoA.setStatus(ConnectionStatus.PENDING);
+
+        when(userService.getRequiredUser(userAId)).thenReturn(userA);
+        when(userService.getRequiredUser(userBId)).thenReturn(userB);
+        when(blockRepository.existsBlockBetween(userAId, userBId)).thenReturn(false);
+        when(requestRepository.findPendingRequest(userBId, userAId)).thenReturn(Optional.of(existingBtoA));
+        when(requestRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ConnectionDtos.ConnectionRequestResponse res = connectionService.sendRequest(userAId, userBId);
+        assertEquals("ACCEPTED", res.status());
+        assertEquals(ConnectionStatus.ACCEPTED, existingBtoA.getStatus());
     }
 }

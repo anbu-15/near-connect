@@ -49,7 +49,7 @@
       box-shadow: 0 4px 14px rgba(20, 26, 56, 0.04);
     }
     h2 { margin: 0 0 8px; font-size: 20px; }
-    h3 { margin: 0 0 10px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    h3 { margin: 0 0 10px; font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; }
     label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 6px; }
     input[type="text"], select {
@@ -101,21 +101,10 @@
     .near { background: #e6f6ec; color: var(--green); }
     .far { background: #fff3e0; color: var(--orange); }
     .pill { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: #eef1f8; color: var(--muted); font-weight: 600; }
-    .switch {
-      position: relative;
-      width: 52px;
-      height: 30px;
-      flex-shrink: 0;
-    }
+    .switch { position: relative; width: 52px; height: 30px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute; cursor: pointer; inset: 0;
-      background: #cbd2e1; border-radius: 999px; transition: 0.2s;
-    }
-    .slider:before {
-      content: ""; position: absolute; height: 22px; width: 22px; left: 4px; bottom: 4px;
-      background: #fff; border-radius: 50%; transition: 0.2s;
-    }
+    .slider { position: absolute; cursor: pointer; inset: 0; background: #cbd2e1; border-radius: 999px; transition: 0.2s; }
+    .slider:before { content: ""; position: absolute; height: 22px; width: 22px; left: 4px; bottom: 4px; background: #fff; border-radius: 50%; transition: 0.2s; }
     .switch input:checked + .slider { background: var(--primary); }
     .switch input:checked + .slider:before { transform: translateX(22px); }
     .tabs {
@@ -123,10 +112,7 @@
       background: var(--card); border-top: 1px solid var(--border);
       display: flex; justify-content: space-around; padding: 8px 0; z-index: 20;
     }
-    .tab-btn {
-      background: none; border: 0; color: var(--muted);
-      font-size: 12px; font-weight: 600; padding: 6px 14px; cursor: pointer;
-    }
+    .tab-btn { background: none; border: 0; color: var(--muted); font-size: 12px; font-weight: 600; padding: 6px 14px; cursor: pointer; }
     .tab-btn.active { color: var(--primary); }
     .hidden { display: none !important; }
     .toast {
@@ -137,6 +123,46 @@
     .err { color: var(--red); font-size: 13px; margin-top: 8px; }
     .mode-pills { display: flex; gap: 8px; margin-top: 12px; }
     .mode-pills button { flex: 1; }
+    .deck-card {
+      text-align: center;
+      padding: 26px 18px;
+      border-radius: 20px;
+      background: linear-gradient(160deg, #ffffff 0%, #eef2ff 100%);
+      border: 1px solid #d9e0f5;
+    }
+    .avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 28px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    .deck-actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 18px;
+    }
+    .circle-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 0;
+      font-size: 22px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+    }
+    .pass-btn { background: #fff; color: var(--red); border: 1px solid #f1d4d4; }
+    .like-btn { background: var(--primary); color: #fff; }
   </style>
 </head>
 <body>
@@ -151,10 +177,10 @@
   <div id="toast" class="toast hidden"></div>
 
   <main class="container">
-    <!-- Onboarding / Welcome -->
+    <!-- Onboarding -->
     <section id="onboardingView" class="card hidden">
       <h2>NearConnect Live Radar</h2>
-      <p>Meet people in the same room or venue without installing an app. Instagram handles stay hidden until mutual accept. No GPS history is ever stored.</p>
+      <p>Discover people nearby in real time like Tinder/Bumble cards—without a dating profile or storing GPS history. Instagram stays hidden until both accept.</p>
       <label for="obName">Your Display Name</label>
       <input id="obName" type="text" maxlength="40" placeholder="Alex" />
       <label for="obIg">Your Instagram Username</label>
@@ -173,7 +199,7 @@
         <div class="row">
           <div>
             <strong>Discoverable</strong>
-            <p id="discoverableSub" style="margin:4px 0 0;">Off by default · Turn on to appear on the live radar</p>
+            <p id="discoverableSub" style="margin:4px 0 0;">Off by default · Turn on to appear nearby</p>
           </div>
           <label class="switch">
             <input id="discToggle" type="checkbox" onchange="toggleDiscoverable(this.checked)" />
@@ -181,25 +207,37 @@
           </label>
         </div>
 
+        <label for="vibeInput">Your Current Vibe (optional)</label>
+        <input id="vibeInput" type="text" maxlength="80" placeholder="e.g. Coffee & design, At the concert" />
+
         <div class="mode-pills">
           <button id="modeRoomBtn" class="btn btn-soft" onclick="setMode('ROOM')">Venue / Room</button>
-          <button id="modeGpsBtn" class="btn btn-soft" onclick="setMode('GPS')">Nearby GPS (~150m)</button>
+          <button id="modeGpsBtn" class="btn btn-soft" onclick="setMode('GPS')">Nearby Radius</button>
         </div>
 
         <div id="roomBox" style="margin-top:10px;">
-          <label for="roomCode">Room / Venue Code (share with people in the same space)</label>
+          <label for="roomCode">Room / Venue Code</label>
           <input id="roomCode" type="text" maxlength="24" value="MAIN-HALL" placeholder="e.g. CAFE1, MAIN-HALL" />
         </div>
-        <p id="gpsNote" class="hidden" style="margin:10px 0 0; font-size:12px;">
-          Uses browser location only in RAM to match your ~150m grid cell. Never saved to disk.
-        </p>
+
+        <div id="gpsBox" class="hidden" style="margin-top:10px;">
+          <label for="radiusSelect">Discovery Radius (RAM-only, no history)</label>
+          <select id="radiusSelect" onchange="if(state.discoverable) sendHeartbeat(true)">
+            <option value="200">Within 200 m (Same block)</option>
+            <option value="1000" selected>Within 1 km (Neighborhood)</option>
+            <option value="5000">Within 5 km (City area)</option>
+          </select>
+        </div>
         <div id="radarErr" class="err hidden"></div>
       </div>
 
       <div class="card">
-        <div class="row" style="margin-bottom:10px;">
+        <div class="row" style="margin-bottom:12px;">
           <h3 style="margin:0;">People Nearby</h3>
-          <button class="btn btn-soft" onclick="refreshRadar()">Refresh</button>
+          <div style="display:flex; gap:6px;">
+            <button id="viewCardsBtn" class="btn btn-primary" onclick="setViewMode('CARDS')">Cards</button>
+            <button id="viewListBtn" class="btn btn-soft" onclick="setViewMode('LIST')">List</button>
+          </div>
         </div>
         <div id="nearbyList"><p>Turn on Discoverable to see people nearby in real time.</p></div>
       </div>
@@ -255,7 +293,10 @@
       profile: null,
       discoverable: false,
       mode: "ROOM",
+      viewMode: "CARDS",
       activeTab: "radar",
+      users: [],
+      skippedIds: new Set(),
       sse: null,
       heartbeatTimer: null
     };
@@ -305,6 +346,7 @@
 
     async function bootstrap() {
       setMode("ROOM");
+      setViewMode("CARDS");
       const token = localStorage.getItem(LS_ACCESS);
       if (token) {
         try {
@@ -378,10 +420,17 @@
     function setMode(mode) {
       state.mode = mode;
       document.getElementById("roomBox").classList.toggle("hidden", mode !== "ROOM");
-      document.getElementById("gpsNote").classList.toggle("hidden", mode !== "GPS");
+      document.getElementById("gpsBox").classList.toggle("hidden", mode !== "GPS");
       document.getElementById("modeRoomBtn").className = mode === "ROOM" ? "btn btn-primary" : "btn btn-soft";
       document.getElementById("modeGpsBtn").className = mode === "GPS" ? "btn btn-primary" : "btn btn-soft";
       if (state.discoverable) sendHeartbeat(true);
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      document.getElementById("viewCardsBtn").className = mode === "CARDS" ? "btn btn-primary" : "btn btn-soft";
+      document.getElementById("viewListBtn").className = mode === "LIST" ? "btn btn-primary" : "btn btn-soft";
+      renderNearby();
     }
 
     function switchTab(tab) {
@@ -415,7 +464,10 @@
       });
       es.addEventListener("CONNECTION_RESPONDED", (ev) => {
         const d = JSON.parse(ev.data);
-        if (d.status === "ACCEPTED") showToast(d.displayName + " accepted! View Instagram in Connections.");
+        if (d.status === "ACCEPTED") {
+          showToast("Connected with " + d.displayName + "! Open Connections for Instagram.");
+          switchTab("connections");
+        }
         refreshConnections();
         if (state.discoverable) refreshRadar();
       });
@@ -448,7 +500,8 @@
     async function sendHeartbeat(discoverable) {
       const errEl = document.getElementById("radarErr");
       try {
-        let payload = { discoverable };
+        const vibe = document.getElementById("vibeInput").value.trim();
+        let payload = { discoverable, vibe };
         if (discoverable) {
           if (state.mode === "ROOM") {
             const roomCode = document.getElementById("roomCode").value.trim();
@@ -458,6 +511,7 @@
             const pos = await getBrowserLocation();
             payload.latitude = pos.coords.latitude;
             payload.longitude = pos.coords.longitude;
+            payload.radiusMeters = Number(document.getElementById("radiusSelect").value);
           }
         }
         const data = await api("/api/radar/heartbeat", {
@@ -465,11 +519,12 @@
           body: JSON.stringify(payload)
         });
         state.discoverable = data.discoverable;
+        state.users = data.users || [];
         document.getElementById("discToggle").checked = data.discoverable;
         document.getElementById("discoverableSub").textContent = data.discoverable
-          ? "Live · Visible to people in your " + (state.mode === "ROOM" ? "room" : "area")
-          : "Off by default · Turn on to appear on the live radar";
-        renderNearby(data.users || []);
+          ? "Live · Visible to people in your " + (state.mode === "ROOM" ? "room" : "radius")
+          : "Off by default · Turn on to appear nearby";
+        renderNearby();
       } catch (e) {
         state.discoverable = false;
         document.getElementById("discToggle").checked = false;
@@ -491,11 +546,12 @@
       if (!state.discoverable) return;
       try {
         const data = await api("/api/radar/nearby");
-        renderNearby(data.users || []);
+        state.users = data.users || [];
+        renderNearby();
       } catch {}
     }
 
-    function renderNearby(users) {
+    function renderNearby() {
       const box = document.getElementById("nearbyList");
       box.textContent = "";
       if (!state.discoverable) {
@@ -504,13 +560,78 @@
         box.appendChild(p);
         return;
       }
-      if (!users.length) {
+
+      if (state.viewMode === "CARDS") {
+        const candidates = state.users.filter(u => !u.connectionActiveOrPending && !state.skippedIds.has(u.userId));
+        if (!candidates.length) {
+          const p = document.createElement("p");
+          p.textContent = "No new cards nearby right now. New people appear live as they join!";
+          box.appendChild(p);
+          if (state.skippedIds.size > 0) {
+            const reset = document.createElement("button");
+            reset.className = "btn btn-soft";
+            reset.textContent = "Review Skipped Profiles";
+            reset.onclick = () => { state.skippedIds.clear(); renderNearby(); };
+            box.appendChild(reset);
+          }
+          return;
+        }
+        const u = candidates[0];
+        const deck = document.createElement("div");
+        deck.className = "deck-card";
+        const avatar = document.createElement("div");
+        avatar.className = "avatar";
+        avatar.textContent = (u.displayName || "?").charAt(0).toUpperCase();
+        const name = document.createElement("h2");
+        name.textContent = u.displayName;
+        const dist = document.createElement("span");
+        dist.className = "badge " + (u.proximity === "Near" ? "near" : "far");
+        dist.textContent = u.distanceLabel || u.proximity;
+        deck.append(avatar, name, dist);
+
+        if (u.vibe) {
+          const vibeEl = document.createElement("p");
+          vibeEl.style.marginTop = "12px";
+          vibeEl.style.fontWeight = "500";
+          vibeEl.textContent = '"' + u.vibe + '"';
+          deck.appendChild(vibeEl);
+        }
+
+        const actions = document.createElement("div");
+        actions.className = "deck-actions";
+        const passBtn = document.createElement("button");
+        passBtn.className = "circle-btn pass-btn";
+        passBtn.title = "Pass";
+        passBtn.textContent = "✕";
+        passBtn.onclick = () => {
+          state.skippedIds.add(u.userId);
+          renderNearby();
+        };
+        const likeBtn = document.createElement("button");
+        likeBtn.className = "circle-btn like-btn";
+        likeBtn.title = "Connect";
+        likeBtn.textContent = "♥";
+        likeBtn.onclick = () => sendConnect(u.userId, u.displayName);
+        actions.append(passBtn, likeBtn);
+
+        const blockBtn = document.createElement("button");
+        blockBtn.className = "btn btn-soft";
+        blockBtn.style.marginTop = "14px";
+        blockBtn.textContent = "Block User";
+        blockBtn.onclick = () => blockUser(u.userId, u.displayName);
+
+        deck.append(actions, blockBtn);
+        box.appendChild(deck);
+        return;
+      }
+
+      if (!state.users.length) {
         const p = document.createElement("p");
-        p.textContent = "Scanning live... Share the same Room Code or open this page on a second tab/phone to test.";
+        p.textContent = "Scanning live... Share the Room Code or open this page on a second tab/phone.";
         box.appendChild(p);
         return;
       }
-      for (const u of users) {
+      for (const u of state.users) {
         const row = document.createElement("div");
         row.className = "peer";
         const left = document.createElement("div");
@@ -519,8 +640,16 @@
         const br = document.createElement("br");
         const badge = document.createElement("span");
         badge.className = "badge " + (u.proximity === "Near" ? "near" : "far");
-        badge.textContent = u.proximity;
+        badge.textContent = u.distanceLabel || u.proximity;
         left.append(title, br, badge);
+        if (u.vibe) {
+          const v = document.createElement("div");
+          v.style.fontSize = "12px";
+          v.style.color = "var(--muted)";
+          v.style.marginTop = "4px";
+          v.textContent = u.vibe;
+          left.appendChild(v);
+        }
 
         const right = document.createElement("div");
         right.style.display = "flex";
@@ -550,11 +679,16 @@
 
     async function sendConnect(userId, name) {
       try {
-        await api("/api/connections/request", {
+        const res = await api("/api/connections/request", {
           method: "POST",
           body: JSON.stringify({ targetUserId: userId })
         });
-        showToast("Request sent to " + name);
+        if (res.status === "ACCEPTED") {
+          showToast("Mutual match with " + name + "! Instagram unlocked.");
+          switchTab("connections");
+        } else {
+          showToast("Request sent to " + name);
+        }
         refreshRadar();
       } catch (e) {
         showToast(e.message);
